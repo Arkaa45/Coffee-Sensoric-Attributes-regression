@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>☕ Prediksi Sensorik Kopi — Coffee Quality Predictor</title>
+    <meta name="description" content="Prediksi atribut sensorik kopi menggunakan Jaringan Saraf Tiruan (MLP Neural Network) berdasarkan dataset CQI.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- ============================================================ -->
+    <!-- Background decorative elements                               -->
+    <!-- ============================================================ -->
+    <div class="bg-grain"></div>
+    <div class="bg-circle bg-circle-1"></div>
+    <div class="bg-circle bg-circle-2"></div>
+
+    <!-- ============================================================ -->
+    <!-- Main container                                                -->
+    <!-- ============================================================ -->
+    <div class="container">
+
+        <!-- Header -->
+        <header class="header">
+            <div class="header-icon">☕</div>
+            <h1>Coffee <span class="accent">Quality</span> Predictor</h1>
+            <p class="subtitle">Prediksi atribut sensorik kopi menggunakan <strong>Jaringan Saraf Tiruan (MLP)</strong></p>
+        </header>
+
+        <!-- ======================================================== -->
+        <!-- Input Form Card                                           -->
+        <!-- ======================================================== -->
+        <div class="card card-form">
+            <div class="card-header">
+                <h2>🔬 Input Parameter</h2>
+                <p>Masukkan data kopi untuk diprediksi</p>
+            </div>
+
+            <form action="/predict" method="POST" class="form-grid">
+
+                <!-- Variety -->
+                <div class="form-group">
+                    <label for="variety">
+                        <span class="label-icon">🫘</span>
+                        Varietas Kopi (Variety)
+                    </label>
+                    <select id="variety" name="variety" required>
+                        <option value="" disabled {% if not selected_variety %}selected{% endif %}>
+                            — Pilih varietas —
+                        </option>
+                        {% for v in varieties %}
+                        <option value="{{ v }}" {% if selected_variety == v %}selected{% endif %}>
+                            {{ v }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <span class="form-hint">Jenis biji kopi yang digunakan</span>
+                </div>
+
+                <!-- Altitude -->
+                <div class="form-group">
+                    <label for="altitude">
+                        <span class="label-icon">🏔️</span>
+                        Ketinggian (Altitude)
+                    </label>
+                    <div class="input-with-unit">
+                        <input
+                            type="number"
+                            id="altitude"
+                            name="altitude"
+                            step="0.01"
+                            min="0"
+                            max="10000"
+                            placeholder="Contoh: 1500"
+                            value="{{ selected_altitude if selected_altitude else '' }}"
+                            required
+                        >
+                        <span class="unit">meter</span>
+                    </div>
+                    <span class="form-hint">Rata-rata ketinggian lokasi penanaman (mdpl)</span>
+                </div>
+
+                <!-- Processing Method -->
+                <div class="form-group">
+                    <label for="processing_method">
+                        <span class="label-icon">⚙️</span>
+                        Metode Pengolahan (Processing Method)
+                    </label>
+                    <select id="processing_method" name="processing_method" required>
+                        <option value="" disabled {% if not selected_processing %}selected{% endif %}>
+                            — Pilih metode —
+                        </option>
+                        {% for p in processing_methods %}
+                        <option value="{{ p }}" {% if selected_processing == p %}selected{% endif %}>
+                            {{ p }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <span class="form-hint">Metode pasca-panen yang digunakan</span>
+                </div>
+
+                <!-- Submit -->
+                <div class="form-actions">
+                    <button type="submit" class="btn-predict">
+                        <span class="btn-icon">🔮</span>
+                        Prediksi Sekarang
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- Results section (hanya muncul jika ada prediksi)          -->
+        <!-- ======================================================== -->
+        {% if predictions %}
+        <div class="card card-results" id="results">
+            <div class="card-header">
+                <h2>📊 Hasil Prediksi</h2>
+                <p>Skor atribut sensorik kopi berdasarkan model JST</p>
+            </div>
+
+            <!-- Input recap -->
+            <div class="result-recap">
+                <div class="recap-item">
+                    <span class="recap-label">Varietas</span>
+                    <span class="recap-value">{{ selected_variety }}</span>
+                </div>
+                <div class="recap-item">
+                    <span class="recap-label">Ketinggian</span>
+                    <span class="recap-value">{{ selected_altitude }} m</span>
+                </div>
+                <div class="recap-item">
+                    <span class="recap-label">Metode</span>
+                    <span class="recap-value">{{ selected_processing }}</span>
+                </div>
+            </div>
+
+            <!-- Score cards grid -->
+            <div class="scores-grid">
+                {% for attr, score in predictions.items() %}
+                <div class="score-card" style="--delay: {{ loop.index0 * 0.08 }}s">
+                    <div class="score-label">{{ attr | capitalize }}</div>
+                    <div class="score-value">{{ score }}</div>
+                    <div class="score-bar-bg">
+                        <div class="score-bar" style="--score-pct: {{ ((score - 5) / 5 * 100) | round | int }}%"></div>
+                    </div>
+                    <div class="score-range">
+                        <span>5.0</span>
+                        <span>10.0</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Total -->
+            <div class="total-section">
+                <div class="total-label">Rata-rata Skor</div>
+                <div class="total-value">
+                    {{ "%.2f" | format(predictions.values() | list | sum / predictions | length) }}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Model: MLP Neural Network &bull; Dataset: <a href="https://www.kaggle.com/datasets/volpatto/coffee-quality-database-from-cqi" target="_blank">CQI Coffee Quality (Kaggle)</a></p>
+            <p class="footer-sub">Dibuat dengan Flask &amp; TensorFlow</p>
+        </footer>
+
+    </div>
+
+    {% if predictions %}
+    <!-- Scroll ke hasil setelah prediksi -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    </script>
+    {% endif %}
+
+</body>
+</html>
